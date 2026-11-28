@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>Write-off Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: settings strip → live plan KPIs → filterable grid of option cards → plan breakdown */
+:root{
+  --bg:#f4f6f5; --surface:#ffffff; --ink:#17201c; --muted:#5d6b64; --line:#dbe2de;
+  --accent:#1d6b4f; --accent-soft:#e3f1ea; --amber:#9a5b00; --amber-soft:#fbefd9;
+  --blue:#2b4f9e; --blue-soft:#e6ecf8; --sel:#1d6b4f;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111614; --surface:#18201c; --ink:#e4ebe7; --muted:#97a69e; --line:#2a3530;
+  --accent:#5cc79a; --accent-soft:#1c3a2d; --amber:#e8b25a; --amber-soft:#3a2d16;
+  --blue:#8fb0f0; --blue-soft:#1d2a45; --sel:#5cc79a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111614; --surface:#18201c; --ink:#e4ebe7; --muted:#97a69e; --line:#2a3530;
+  --accent:#5cc79a; --accent-soft:#1c3a2d; --amber:#e8b25a; --amber-soft:#3a2d16;
+  --blue:#8fb0f0; --blue-soft:#1d2a45; --sel:#5cc79a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:22px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-size:1.9rem;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;max-width:62ch}
+.chip{font-family:var(--mono);font-size:.8rem;padding:6px 10px;border-radius:999px;background:var(--amber-soft);color:var(--amber);white-space:nowrap}
+.settings{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 18px}
+label.f{display:grid;gap:5px;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+input[type=number],select{font:500 1rem var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.toggle{display:flex;gap:10px;align-items:flex-start;font-size:.9rem;color:var(--ink);text-transform:none;letter-spacing:0;font-weight:400}
+.toggle input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px}
+.toggle small{display:block;color:var(--muted);font-size:.78rem}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{padding:14px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.kpi .l{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.kpi .v{font:600 1.55rem var(--mono);margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .h{font-size:.8rem;color:var(--muted)}
+.kpi.good .v{color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar .t{font-weight:600;margin-right:6px}
+.fbtn{font:500 .85rem var(--sans);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer}
+.fbtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;min-width:0}
+.card.on{border-color:var(--sel);box-shadow:inset 0 0 0 1px var(--sel)}
+.ch{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.ch h3{margin:0;font-size:1rem;line-height:1.3}
+.how{font-family:var(--mono);font-size:.74rem;color:var(--muted);margin-top:2px}
+.badge{font:600 .72rem var(--mono);padding:3px 8px;border-radius:6px;white-space:nowrap}
+.b-full{background:var(--accent-soft);color:var(--accent)}
+.b-part{background:var(--blue-soft);color:var(--blue)}
+.b-wait{background:var(--amber-soft);color:var(--amber)}
+.ins{display:grid;grid-template-columns:1fr 92px;gap:8px}
+.ins label{font-size:.72rem;color:var(--muted);display:grid;gap:3px}
+.ins input{padding:6px 8px;font-size:.92rem}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-top:1px dashed var(--line);padding-top:10px}
+.nums div{display:grid}
+.nums span{font-size:.7rem;color:var(--muted)}
+.nums b{font:600 .98rem var(--mono);font-variant-numeric:tabular-nums}
+.nums .sv b{color:var(--accent)}
+.note{font-size:.82rem;color:var(--muted);margin:0}
+.sched{display:flex;gap:4px;align-items:flex-end;height:34px}
+.sched i{flex:1;background:var(--accent);opacity:.85;border-radius:3px 3px 0 0;min-height:2px;display:block}
+.sched i:nth-child(2){opacity:.55}.sched i:nth-child(3){opacity:.3}
+.schedrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+.schedrow small{font:500 .7rem var(--mono);color:var(--muted);text-align:right}
+.add{font:600 .85rem var(--sans);border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:8px;padding:8px;cursor:pointer}
+.card.on .add{background:var(--accent);color:var(--surface)}
+section h2{font-size:1.15rem;margin:0 0 10px}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:.9rem}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.n,th.n{text-align:right;font-family:var(--mono)}
+tfoot td{font-weight:700;border-bottom:0}
+.empty{color:var(--muted);margin:0}
+.foot{font-size:.8rem;color:var(--muted);max-width:90ch}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Write-off Planner</h1>
+      <p class="sub">What you could spend money on for your Ontario sole proprietorship, how each one is written off, and what it really costs you after tax and CPP in 2026.</p>
+    </div>
+    <span class="chip" id="daysLeft"></span>
+  </header>
+
+  <div class="settings">
+    <label class="f">2026 business profit so far<input type="number" id="se" min="0" step="1000" value="60000"></label>
+    <label class="f">Other income (job, etc.)<input type="number" id="emp" min="0" step="1000" value="0"></label>
+    <label class="f">When you'd buy
+      <select id="when"><option value="after">Sep 15, 2026 or later (now)</option><option value="before">Before Sep 15, 2026</option></select>
+    </label>
+    <label class="toggle"><input type="checkbox" id="pending"><span>Use the pending 100% write-off rules<small>Proposed Sept 2026 rules and Budget 2024/2025 measures. Turn on once your tax software or accountant confirms them.</small></span></label>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="l">Tax + CPP on your next $100</div><div class="v" id="kRate">–</div><div class="h">Each business dollar you deduct saves this much</div></div>
+    <div class="kpi"><div class="l">In your plan</div><div class="v" id="kSpend">$0</div><div class="h" id="kCount">Nothing added yet</div></div>
+    <div class="kpi"><div class="l">Deducted in 2026</div><div class="v" id="kDed">$0</div><div class="h" id="kLater">&nbsp;</div></div>
+    <div class="kpi good"><div class="l">Tax + CPP saved in 2026</div><div class="v" id="kSave">$0</div><div class="h" id="kReal">&nbsp;</div></div>
+  </div>
+
+  <div class="bar" role="group" aria-label="Filter options">
+    <span class="t">Show</span>
+    <button class="fbtn" data-f="all" aria-pressed="true">All</button>
+    <button class="fbtn" data-f="full">100% this year</button>
+    <button class="fbtn" data-f="gear">Equipment</button>
+    <button class="fbtn" data-f="vehicle">Vehicles</button>
+    <button class="fbtn" data-f="spend">Running costs</button>
+    <button class="fbtn" data-f="people">People &amp; home</button>
+    <button class="fbtn" data-f="personal">Personal deductions</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <section>
+    <h2>Your plan</h2>
+    <div class="plan" id="plan"></div>
+  </section>
+
+  <p class="foot">Estimates use 2026 federal and Ontario brackets, the Ontario surtax, and self-employed CPP (11.9% up to $74,600, plus 8% CPP2 up to $85,000). They leave out the Ontario Health Premium and other credits, so treat them as close, not exact. Assets must be bought <em>and in use</em> by Dec 31, 2026 to count this year. Equipment values follow the full first-year rate for assets first used in 2024–2027. Not tax advice. Have your accountant check large purchases.</p>
+</div>
+
+<script>
+const OPTIONS=[
+ // id,name,group,kind,how,line,rate,fy,pendBefore,pendAfter,cap,amt,bus,note
+ ["laptop","Laptop or computer","gear","cca","CCA Class 50","9936",.55,.55,1,1,0,2000,1,"Also monitors, tablets and printers."],
+ ["phone","Phone (the device)","gear","cca","CCA Class 50","9936",.55,.55,1,1,0,1200,.8,"Set your business %. The monthly plan is a separate running cost."],
+ ["network","Router & network gear","gear","cca","CCA Class 46","9936",.3,.3,1,1,0,400,1,""],
+ ["furniture","Desk, chair, shelving","gear","cca","CCA Class 8","9936",.2,.2,0,1,0,1500,1,"Furniture and equipment that costs $500 or more."],
+ ["camera","Camera, lighting, audio gear","gear","cca","CCA Class 8","9936",.2,.2,0,1,0,2500,1,""],
+ ["machine","Tools or machinery ($500+)","gear","cca","CCA Class 8","9936",.2,.2,0,1,0,3000,1,""],
+ ["smalltools","Tools under $500 each","gear","cca","CCA Class 12","9936",1,1,1,1,0,400,1,"Written off in full right away."],
+ ["software","Software you buy outright","gear","cca","CCA Class 12","9936",1,1,1,1,0,600,1,"Subscriptions are a running cost instead."],
+ ["car","Gas car (up to $39,000)","vehicle","cca","CCA Class 10","9936",.3,.3,0,0,0,35000,.6,"Business % = business km ÷ total km. You need a logbook."],
+ ["luxcar","Car over $39,000","vehicle","cca","CCA Class 10.1","9936",.3,.3,0,0,44070,60000,.6,"CCA is only on the first $39,000 + HST."],
+ ["ev","Electric car","vehicle","cca","CCA Class 54","9936",.3,.55,1,1,68930,50000,.6,"55% in year one under current law. 100% if the Budget 2025 rule is in force when you file. Capped at $61,000 + HST."],
+ ["truck","Pickup or van mainly for hauling","vehicle","cca","CCA Class 10","9936",.3,.3,0,0,0,45000,.9,"If it's used over 50% to haul goods or equipment, the $39k cap doesn't apply."],
+ ["lease","Car lease (12 months)","vehicle","exp","Vehicle expenses","9281",1,1,0,0,14916,7200,.6,"Counted up to $1,100/month + HST."],
+ ["saas","Software subscriptions & AI tools","spend","exp","Office expenses","8810",1,1,0,0,0,1200,1,""],
+ ["ads","Ads, website, marketing","spend","exp","Advertising","8521",1,1,0,0,0,3000,1,""],
+ ["courses","Courses & training","spend","exp","Other expenses","9270",1,1,0,0,0,1500,1,"Must build skills for the business you already run."],
+ ["prof","Accountant or lawyer","spend","exp","Professional fees","8860",1,1,0,0,0,1000,1,""],
+ ["insure","Business insurance","spend","exp","Insurance","8690",1,1,0,0,0,800,1,"Liability, professional (E&O), contents."],
+ ["space","Coworking desk or storage unit","spend","exp","Rent","8910",1,1,0,0,0,2400,1,""],
+ ["travel","Business trip or conference","spend","exp","Travel","9200",1,1,0,0,0,2000,1,"Meals on the trip are only 50%."],
+ ["meals","Client meals","spend","exp","Meals & entertainment","8523",1,.5,0,0,0,600,1,"Only half is deductible."],
+ ["plans","Phone & internet plans","spend","exp","Telephone & utilities","9220",1,1,0,0,0,1500,.7,"Set your business %."],
+ ["inventory","Inventory to resell","spend","cogs","Cost of goods sold","8518",0,0,0,0,0,5000,1,"Only deductible once it sells. Stock still on hand on Dec 31 counts next year."],
+ ["phsp","Health & dental plan (PHSP)","people","exp","Other expenses","9270",1,1,0,0,0,3000,1,"Up to $1,500 per adult, $750 per child. Your business must be your main income, or your other income under $10k."],
+ ["family","Wages to spouse or kids","people","exp","Salaries & wages","9060",1,1,0,0,0,10000,1,"Real work at a fair rate, paid through payroll with T4s. They pay tax on it, usually at a lower rate."],
+ ["home","Home office share of rent & utilities","people","exp","Business-use-of-home","9945",1,1,0,0,0,3000,1,"Can't create a business loss. Any excess carries forward."],
+ ["rrsp","RRSP contribution","personal","pers","Personal deduction","T1 20800",1,1,0,0,0,10000,1,"The money stays yours. Limit: 18% of last year's earned income, up to $33,810. Deadline March 1, 2027. Lowers income tax, not CPP."],
+ ["fhsa","FHSA contribution","personal","pers","Personal deduction","T1 20805",1,1,0,0,0,8000,1,"First-time home buyers: $8,000 a year. Lowers income tax, not CPP."]
+].map(a=>({id:a[0],name:a[1],group:a[2],kind:a[3],how:a[4],line:a[5],rate:a[6],fy:a[7],pb:!!a[8],pa:!!a[9],cap:a[10],amt:a[11],bus:a[12],note:a[13]}));
+
+// ---- 2026 tax model (approximate) ----
+const FED=[[58523,.14],[117045,.205],[181440,.26],[258482,.29],[Infinity,.33]];
+const ONT=[[53891,.0505],[107785,.0915],[150000,.1116],[220000,.1216],[Infinity,.1316]];
+const FED_BPA=16452, ON_BPA=12989, YMPE=74600, YAMPE=85000, EXEMPT=3500;
+function bracket(x,b){let t=0,lo=0;for(const[hi,r]of b){if(x>lo)t+=(Math.min(x,hi)-lo)*r;lo=hi}return t}
+function basePens(x){return Math.max(0,Math.min(x,YMPE)-EXEMPT)}
+function band2(x){return Math.max(0,Math.min(x,YAMPE)-YMPE)}
+// total income tax + self-employed CPP for given business profit, other income, personal deductions
+function burden(se,emp,pers){
+  se=Math.max(0,se);
+  const E=se+emp;
+  const baseSE=Math.max(0,basePens(E)-basePens(emp));
+  const cppBase=.119*baseSE, cpp2=.08*Math.max(0,band2(E)-band2(emp));
+  const credit=.0495*baseSE;            // employee base part -> credit
+  const deduct=cppBase-credit+cpp2;     // rest is deductible
+  const ti=Math.max(0,E-deduct-pers);
+  const fedTax=Math.max(0,bracket(ti,FED)-.14*FED_BPA-.14*credit);
+  let on=Math.max(0,bracket(ti,ONT)-.0505*ON_BPA-.0505*credit);
+  const sur=.2*Math.max(0,on-5818)+.36*Math.max(0,on-7446);
+  return fedTax+on+sur+cppBase+cpp2;
+}
+
+// ---- per-option deduction schedule ----
+function sched(o,amt,bus,s){
+  if(o.kind==="cogs")return[0,0,0];
+  if(o.kind!=="cca"){const base=o.cap?Math.min(amt,o.cap):amt;return[base*o.fy*bus,0,0]}
+  const base=o.cap?Math.min(amt,o.cap):amt;
+  const full=s.pending&&(s.when==="after"?o.pa:o.pb);
+  const r1=full?1:o.fy;
+  const y1=base*r1, u1=base-y1, y2=u1*o.rate, y3=(u1-y2)*o.rate;
+  return[y1*bus,y2*bus,y3*bus];
+}
+function saving(s,bizDed,persDed){return burden(s.se,s.emp,0)-burden(s.se-bizDed,s.emp,persDed)}
+
+// ---- state ----
+const LS="writeoff-planner-v1";
+let st={se:60000,emp:0,when:"after",pending:false,filter:"all",items:{}};
+try{const v=JSON.parse(localStorage.getItem(LS)||"null");if(v)st=Object.assign(st,v)}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}}
+OPTIONS.forEach(o=>{if(!st.items[o.id])st.items[o.id]={amt:o.amt,bus:o.bus,on:false}});
+
+const $=id=>document.getElementById(id);
+const fm=n=>(n<0?"-":"")+"$"+Math.round(Math.abs(n)).toLocaleString("en-CA");
+const pc=n=>Math.round(n*100)+"%";
+
+function badge(o){
+  if(o.kind==="cogs")return["Only when sold","b-wait"];
+  if(o.kind==="pers")return["100% · T1 deduction","b-part"];
+  if(o.kind==="exp")return[o.fy<1?"50% this year":"100% this year",o.fy<1?"b-part":"b-full"];
+  const full=st.pending&&(st.when==="after"?o.pa:o.pb);
+  const r=full?1:o.fy;
+  return[r>=1?"100% this year":pc(r)+" in year 1",r>=1?"b-full":"b-part"];
+}
+function isFull(o){return badge(o)[1]==="b-full"}
+
+function render(){
+  $("se").value=st.se;$("emp").value=st.emp;$("when").value=st.when;$("pending").checked=st.pending;
+  document.querySelectorAll(".fbtn").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===st.filter));
+  const s=st;
+  $("kRate").textContent=fm(saving(s,100,0));
+  const grid=$("grid");grid.innerHTML="";
+  OPTIONS.forEach(o=>{
+    if(st.filter==="full"?!isFull(o):(st.filter!=="all"&&o.group!==st.filter))return;
+    const it=st.items[o.id], sc=sched(o,it.amt,it.bus,s);
+    const sv=o.kind==="pers"?saving(s,0,sc[0]):saving(s,sc[0],0);
+    const [bt,bc]=badge(o);
+    const mx=Math.max(sc[0],1);
+    const el=document.createElement("article");el.className="card"+(it.on?" on":"");
+    el.innerHTML=`<div class="ch"><div><h3>${o.name}</h3><div class="how">${o.how} · line ${o.line}</div></div><span class="badge ${bc}">${bt}</span></div>
+    <div class="ins"><label>Amount<input type="number" min="0" step="100" id="a-${o.id}" value="${it.amt}"></label><label>Business %<input type="number" min="0" max="100" step="5" id="b-${o.id}" value="${Math.round(it.bus*100)}" ${o.kind==="pers"?"disabled":""}></label></div>
+    <div class="nums"><div><span>Deducted 2026</span><b>${fm(sc[0])}</b></div><div class="sv"><span>Saved 2026</span><b>${fm(sv)}</b></div><div><span>Real cost</span><b>${fm(it.amt-sv)}</b></div></div>
+    ${o.kind==="cca"&&sc[1]>0?`<div class="schedrow"><div class="sched" aria-hidden="true"><i style="height:${100}%"></i><i style="height:${sc[1]/mx*100}%"></i><i style="height:${sc[2]/mx*100}%"></i></div><small>2027 ${fm(sc[1])} · 2028 ${fm(sc[2])} · rest later</small></div>`:""}
+    ${o.note?`<p class="note">${o.note}</p>`:""}
+    <button class="add" data-id="${o.id}" aria-pressed="${it.on}">${it.on?"✓ In your plan":"Add to plan"}</button>`;
+    grid.appendChild(el);
+  });
+  renderPlan();
+}
+
+function renderPlan(){
+  const s=st, rows=[];let spend=0,biz=0,pers=0,later=0;
+  OPTIONS.forEach(o=>{const it=st.items[o.id];if(!it.on)return;
+    const sc=sched(o,it.amt,it.bus,s);spend+=it.amt;
+    if(o.kind==="pers")pers+=sc[0];else biz+=sc[0];
+    later+=sc[1]+sc[2];
+    rows.push(`<tr><td>${o.name}</td><td>${o.line}</td><td class="n">${fm(it.amt)}</td><td class="n">${fm(sc[0])}</td><td class="n">${fm(sc[1])}</td></tr>`)});
+  const sv=saving(s,biz,pers);
+  $("kSpend").textContent=fm(spend);
+  $("kCount").textContent=rows.length?rows.length+" item"+(rows.length>1?"s":""):"Nothing added yet";
+  $("kDed").textContent=fm(biz+pers);
+  $("kLater").textContent=later>0?"+"+fm(later)+" more in 2027–28":" ";
+  $("kSave").textContent=fm(sv);
+  $("kReal").textContent=rows.length?"Real cost "+fm(spend-sv)+" ("+pc(spend?(spend-sv)/spend:0)+" of sticker)":" ";
+  $("plan").innerHTML=rows.length?`<table><thead><tr><th>Item</th><th>Line</th><th class="n">Spend</th><th class="n">Deducted 2026</th><th class="n">Deducted 2027</th></tr></thead><tbody>${rows.join("")}</tbody><tfoot><tr><td>Total</td><td></td><td class="n">${fm(spend)}</td><td class="n">${fm(biz+pers)}</td><td></td></tr><tr><td colspan="3">Business profit after these deductions</td><td class="n">${fm(s.se-biz)}</td><td></td></tr></tfoot></table>`
+    :`<p class="empty">Press “Add to plan” on any card to see the combined write-off and tax saving here.</p>`;
+}
+
+// ---- events ----
+const num=v=>{const n=parseFloat(v);return isFinite(n)&&n>=0?n:0};
+$("se").addEventListener("change",e=>{st.se=num(e.target.value);save();render()});
+$("emp").addEventListener("change",e=>{st.emp=num(e.target.value);save();render()});
+$("when").addEventListener("change",e=>{st.when=e.target.value;save();render()});
+$("pending").addEventListener("change",e=>{st.pending=e.target.checked;save();render()});
+document.querySelector(".bar").addEventListener("click",e=>{const b=e.target.closest(".fbtn");if(!b)return;st.filter=b.dataset.f;save();render()});
+$("grid").addEventListener("click",e=>{const b=e.target.closest(".add");if(!b)return;const it=st.items[b.dataset.id];it.on=!it.on;save();render()});
+$("grid").addEventListener("change",e=>{const m=e.target.id.match(/^([ab])-(.+)$/);if(!m)return;const it=st.items[m[2]];
+  if(m[1]==="a")it.amt=num(e.target.value);else it.bus=Math.min(100,num(e.target.value))/100;save();render()});
+
+(function(){const d=Math.ceil((new Date(2026,11,31,23,59)-new Date())/864e5);const c=$("daysLeft");
+  if(d>=0&&d<400)c.textContent=d+" days left to buy for 2026";else c.hidden=true})();
+render();
+</script>
+
+</body>
+</html>
