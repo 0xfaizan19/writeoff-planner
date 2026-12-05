@@ -102,7 +102,7 @@ tfoot td{font-weight:700;border-bottom:0}
     <label class="f">When you'd buy
       <select id="when"><option value="after">Sep 15, 2026 or later (now)</option><option value="before">Before Sep 15, 2026</option></select>
     </label>
-    <label class="toggle"><input type="checkbox" id="pending"><span>Use the pending 100% write-off rules<small>Proposed Sept 2026 rules and Budget 2024/2025 measures. Turn on once your tax software or accountant confirms them.</small></span></label>
+    <label class="toggle"><input type="checkbox" id="pending"><span>Use the proposed Sept 2026 100% rule<small>The Productivity Mega Deduction, still not law. It would make furniture and equipment bought on or after Sept 15, 2026 100% deductible. Turn on once your tax software or accountant confirms it.</small></span></label>
   </div>
 
   <div class="kpis">
@@ -130,24 +130,24 @@ tfoot td{font-weight:700;border-bottom:0}
     <div class="plan" id="plan"></div>
   </section>
 
-  <p class="foot">Estimates use 2026 federal and Ontario brackets, the Ontario surtax, and self-employed CPP (11.9% up to $74,600, plus 8% CPP2 up to $85,000). They leave out the Ontario Health Premium and other credits, so treat them as close, not exact. Assets must be bought <em>and in use</em> by Dec 31, 2026 to count this year. Equipment values follow the full first-year rate for assets first used in 2024–2027. Not tax advice. Have your accountant check large purchases.</p>
+  <p class="foot">Estimates use 2026 federal and Ontario brackets, the Ontario surtax, and self-employed CPP (11.9% up to $74,600, plus 8% CPP2 up to $85,000). They leave out the Ontario Health Premium and other credits, so treat them as close, not exact. Assets must be bought <em>and in use</em> by Dec 31, 2026 to count this year. Equipment rates follow Bill C-15 (law since March 26, 2026): computers, phones and network gear are 100% in year one if in use before 2027, electric cars are 100%, and other assets get 1.5× the normal rate in year one (the reinstated Accelerated Investment Incentive), then the normal rate on what's left. Not tax advice. Have your accountant check large purchases.</p>
 </div>
 
 <script>
 const OPTIONS=[
  // id,name,group,kind,how,line,rate,fy,pendBefore,pendAfter,cap,amt,bus,note
- ["laptop","Laptop or computer","gear","cca","CCA Class 50","9936",.55,.55,1,1,0,2000,1,"Also monitors, tablets and printers."],
- ["phone","Phone (the device)","gear","cca","CCA Class 50","9936",.55,.55,1,1,0,1200,.8,"Set your business %. The monthly plan is a separate running cost."],
- ["network","Router & network gear","gear","cca","CCA Class 46","9936",.3,.3,1,1,0,400,1,""],
- ["furniture","Desk, chair, shelving","gear","cca","CCA Class 8","9936",.2,.2,0,1,0,1500,1,"Furniture and equipment that costs $500 or more."],
- ["camera","Camera, lighting, audio gear","gear","cca","CCA Class 8","9936",.2,.2,0,1,0,2500,1,""],
- ["machine","Tools or machinery ($500+)","gear","cca","CCA Class 8","9936",.2,.2,0,1,0,3000,1,""],
+ ["laptop","Laptop or computer","gear","cca","CCA Class 50","9936",.55,1,0,0,0,2000,1,"100% in year one (law since March 2026, Bill C-15) if it's in use by Dec 31, 2026. Also monitors, tablets and printers."],
+ ["phone","Phone (the device)","gear","cca","CCA Class 50","9936",.55,1,0,0,0,1200,.8,"100% in year one if in use by Dec 31, 2026. Set your business %. The monthly plan is a separate running cost."],
+ ["network","Router & network gear","gear","cca","CCA Class 46","9936",.3,1,0,0,0,400,1,"100% in year one if in use by Dec 31, 2026."],
+ ["furniture","Desk, chair, shelving","gear","cca","CCA Class 8","9936",.2,.3,0,1,0,1500,1,"Furniture and equipment that costs $500 or more. 30% in year one now; 100% if the proposed Sept 2026 rule passes."],
+ ["camera","Camera, lighting, audio gear","gear","cca","CCA Class 8","9936",.2,.3,0,1,0,2500,1,""],
+ ["machine","Tools or machinery ($500+)","gear","cca","CCA Class 8","9936",.2,.3,0,1,0,3000,1,""],
  ["smalltools","Tools under $500 each","gear","cca","CCA Class 12","9936",1,1,1,1,0,400,1,"Written off in full right away."],
  ["software","Software you buy outright","gear","cca","CCA Class 12","9936",1,1,1,1,0,600,1,"Subscriptions are a running cost instead."],
- ["car","Gas car (up to $39,000)","vehicle","cca","CCA Class 10","9936",.3,.3,0,0,0,35000,.6,"Business % = business km ÷ total km. You need a logbook."],
- ["luxcar","Car over $39,000","vehicle","cca","CCA Class 10.1","9936",.3,.3,0,0,44070,60000,.6,"CCA is only on the first $39,000 + HST."],
- ["ev","Electric car","vehicle","cca","CCA Class 54","9936",.3,.55,1,1,68930,50000,.6,"55% in year one under current law. 100% if the Budget 2025 rule is in force when you file. Capped at $61,000 + HST."],
- ["truck","Pickup or van mainly for hauling","vehicle","cca","CCA Class 10","9936",.3,.3,0,0,0,45000,.9,"If it's used over 50% to haul goods or equipment, the $39k cap doesn't apply."],
+ ["car","Gas car (up to $39,000)","vehicle","cca","CCA Class 10","9936",.3,.45,0,0,0,35000,.6,"Business % = business km ÷ total km. You need a logbook."],
+ ["luxcar","Car over $39,000","vehicle","cca","CCA Class 10.1","9936",.3,.45,0,0,44070,60000,.6,"CCA is only on the first $39,000 + HST."],
+ ["ev","Electric car","vehicle","cca","CCA Class 54","9936",.3,1,0,0,68930,50000,.6,"100% in year one (law since March 2026). Capped at $61,000 + HST."],
+ ["truck","Pickup or van mainly for hauling","vehicle","cca","CCA Class 10","9936",.3,.45,0,0,0,45000,.9,"If it's used over 50% to haul goods or equipment, the $39k cap doesn't apply."],
  ["lease","Car lease (12 months)","vehicle","exp","Vehicle expenses","9281",1,1,0,0,14916,7200,.6,"Counted up to $1,100/month + HST."],
  ["saas","Software subscriptions & AI tools","spend","exp","Office expenses","8810",1,1,0,0,0,1200,1,""],
  ["ads","Ads, website, marketing","spend","exp","Advertising","8521",1,1,0,0,0,3000,1,""],
@@ -278,6 +278,7 @@ $("grid").addEventListener("change",e=>{const m=e.target.id.match(/^([ab])-(.+)$
   if(d>=0&&d<400)c.textContent=d+" days left to buy for 2026";else c.hidden=true})();
 render();
 </script>
+
 
 </body>
 </html>
